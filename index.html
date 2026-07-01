@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Routine</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Routine">
+<meta name="theme-color" content="#0f5b53">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Inter', -apple-system, sans-serif; background: #f7f5f0; color: #1f2d2b; margin: 0; padding: 24px; }
+  h1 { color: #0f5b53; margin: 0 0 4px; font-size: 25px; }
+  .subtitle { color: #6b7a78; margin: 0 0 18px; font-size: 13px; }
+
+  /* top-level view switch */
+  .view-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+  .view-tabs button {
+    flex: 1; padding: 12px; border-radius: 10px; border: none; cursor: pointer;
+    background: #e9e2cf; color: #6b7a78; font-size: 14px; font-weight: 700;
+  }
+  .view-tabs button.active { background: #0f5b53; color: #fdf6e3; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .banner { background: #0f5b53; color: #fdf6e3; border-radius: 12px; padding: 18px 22px; margin-bottom: 22px; }
+  .banner h2 { margin: 0 0 4px; font-size: 14px; letter-spacing: .03em; text-transform: uppercase; opacity: .85; }
+  .banner .today-name { font-size: 21px; font-weight: 700; margin-bottom: 2px; }
+  .banner .theme { font-size: 13.5px; opacity: .9; }
+
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; margin: 10px 0 20px; font-size: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .anchor-star { color: #b8860b; margin-left: 4px; }
+
+  .day-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 0; }
+  .day-tabs button {
+    padding: 8px 14px; border-radius: 8px 8px 0 0; background: #e9e2cf; color: #6b7a78;
+    font-size: 13px; font-weight: 600; cursor: pointer; border: none;
+  }
+  .day-tabs button.active { background: #0f5b53; color: #fdf6e3; }
+  .day-panel { display: none; background: #fff; border-radius: 0 10px 10px 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 8px 0 4px; }
+  .day-panel.active { display: block; }
+  .theme-line { font-size: 12.5px; color: #6b7a78; padding: 8px 16px 4px; font-style: italic; }
+
+  table { width: 100%; border-collapse: collapse; }
+  td { text-align: left; padding: 9px 16px; font-size: 13.5px; border-bottom: 1px solid #f0ead9; }
+  .time-col { white-space: nowrap; color: #6b7a78; font-variant-numeric: tabular-nums; width: 150px; vertical-align: top; }
+  .cat-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; color: #fff; margin-right: 6px; }
+
+  h2.section { color: #0f5b53; font-size: 16px; border-bottom: 2px solid #d8cca3; padding-bottom: 6px; margin-top: 30px; }
+  .link-card { background: #fff; border: 1px solid #e4ded0; border-radius: 10px; padding: 14px 18px; font-size: 13.5px; margin-top: 12px; }
+
+  /* Track & Review view */
+  .row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 16px; border-bottom: 1px solid #f0ead9; font-size: 13.5px; }
+  .row.done { background: #f3f8f6; }
+  .row.swapped { background: #fdf1d8; }
+  .row input[type=checkbox] { margin-top: 3px; width: 16px; height: 16px; accent-color: #0f5b53; cursor: pointer; }
+  .row .time { color: #6b7a78; font-variant-numeric: tabular-nums; width: 110px; flex-shrink: 0; font-size: 12.5px; padding-top: 2px; }
+  .row .main { flex: 1; }
+  .row .label { line-height: 1.4; }
+  .row .label.strike { text-decoration: line-through; color: #9aa39f; }
+  .dur-tag { color: #9aa39f; font-size: 12px; }
+  .row .actions { display: flex; gap: 6px; margin-top: 4px; }
+  .row .actions button {
+    font-size: 11px; border: 1px solid #d8cca3; background: #fff; border-radius: 6px; padding: 3px 8px; cursor: pointer; color: #6b7a78;
+  }
+  .row .actions button.on { background: #0f5b53; color: #fff; border-color: #0f5b53; }
+  .detail-box { margin-top: 6px; padding: 8px 10px; background: #f7f5f0; border-radius: 8px; display: none; }
+  .detail-box.show { display: block; }
+  .detail-box input, .detail-box textarea {
+    font-size: 12.5px; padding: 5px 8px; border: 1px solid #e4ded0; border-radius: 6px; margin-right: 6px; margin-bottom: 6px; font-family: inherit;
+  }
+  .detail-box input.qty { width: 70px; }
+  .detail-box input.unit { width: 110px; }
+  .detail-box textarea { width: 100%; resize: vertical; min-height: 32px; }
+  .detail-box .saved-note { font-size: 11.5px; color: #0f5b53; margin-top: 2px; }
+  .stat-row { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .stat-card { background: #fff; border: 1px solid #e4ded0; border-radius: 12px; padding: 12px 18px; min-width: 130px; }
+  .stat-card .num { font-size: 24px; font-weight: 700; color: #b8860b; }
+  .stat-card .lbl { font-size: 11px; color: #6b7a78; text-transform: uppercase; letter-spacing: .03em; }
+  .cat-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12.5px; }
+  .cat-bar-row .name { width: 140px; flex-shrink: 0; }
+  .cat-bar-track { flex: 1; background: #eee6d4; border-radius: 6px; height: 10px; overflow: hidden; }
+  .cat-bar-fill { height: 100%; border-radius: 6px; }
+  .cat-bar-row .mins { width: 70px; text-align: right; color: #6b7a78; }
+  .output-list, .swap-list { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+  .output-list li, .swap-list li { padding: 6px 0; border-bottom: 1px solid #f0ead9; }
+  .week-picker { font-size: 12.5px; margin-bottom: 14px; }
+  .week-picker select { padding: 4px 8px; border-radius: 6px; border: 1px solid #e4ded0; }
+
+  footer { margin-top: 34px; font-size: 11px; color: #9aa39f; }
+</style>
+</head>
+<body>
+
+<h1>🗓️ Daily Routine</h1>
+<p class="subtitle">Everything laid out plainly — prayers, classes, reading, revision, memorisation, tracking — all in one place. Regenerated each morning by the daily-schedule-brief task.</p>
+
+<div class="view-tabs">
+  <button id="tab-plan" class="active">This Week's Plan</button>
+  <button id="tab-track">Track &amp; Review</button>
+</div>
+
+<!-- ===================== PLAN VIEW ===================== -->
+<div id="view-plan" class="view active">
+
+  <div class="banner">
+    <h2>Today</h2>
+    <div class="today-name" id="planTodayName">—</div>
+    <div class="theme" id="planTodayTheme">—</div>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot" style="background:#0f5b53"></span> Qurʾān &amp; Worship</span>
+    <span><span class="dot" style="background:#6a4c93"></span> Teaching</span>
+    <span><span class="dot" style="background:#1d6fa5"></span> Classes I Join</span>
+    <span><span class="dot" style="background:#b8860b"></span> Reading &amp; Review</span>
+    <span><span class="dot" style="background:#c1502e"></span> Gym &amp; Health</span>
+    <span><span class="dot" style="background:#7a7a7a"></span> Family &amp; Logistics</span>
+    <span><span class="anchor-star">★</span> fixed anchor</span>
+  </div>
+
+  <div class="day-tabs" id="planDayTabs"></div>
+  <div id="planDayPanels"></div>
+
+  <h2 class="section">Every subject, at a glance</h2>
+  <div class="link-card">
+    <strong>Full Shariah Programme</strong> — live class Wed 10am–2pm (all 5 modules); ʿAqīdah revised Sun 07:31 + Mon 12:30; ʿUlūm al-Qurʾān revised Mon 07:31 + Thu 11:00; Ḥadīth Sciences revised Tue 07:31 + Thu 11:00; Uṣūl al-Fiqh (incl. Taysīr) revised Wed 07:31 + Mon 12:30; QnA revised Thu 07:31 + 11:00; all 5 modules together every Thu 20:01 deep-review.<br><br>
+    <strong>Jāmiʿ al-Tirmidhī / ʿĀriḍat al-Aḥwadhī</strong> — class Sun 11am; prep + revision Fri 09:30.<br>
+    <strong>Fatḥ al-ʿAllām</strong> — class Thu 02:00–04:00; gentle prep Tue 18:15; note review Thu 12:30.<br>
+    <strong>Kitāb al-Buyūʿ (Book of Transactions)</strong> — revised Fri 07:31; read Sun night 22:15 + Mon night 22:00 (after mosque).<br>
+    <strong>Fiqh of Ḥayḍ</strong> — read Sun night 22:15 + Mon night 22:00 (after mosque).<br>
+    <strong>al-Bayqūniyyah</strong> — class Fri evening; matn memorisation daily (folded into own-ḥifẓ blocks); content recap Sun 07:31 + Tue 13:30.<br>
+    <strong>Ḥadīth al-Aḥruf al-Sabʿah</strong> — Mon 07:31.<br>
+    <strong>al-Madkhal (ʿIlal al-Ḥadīth, al-ʿAwnī)</strong> — Wed 07:31.<br>
+    <strong>Tafsīr Dawra</strong> — Tue 07:31.<br>
+    <strong>Kubrā al-Yaqīniyyāt al-Kawniyyah (al-Būṭī)</strong> — Mon evening reading (~21:15).<br>
+    <strong>Tibb course notes</strong> — Tue evening reading (19:00).<br>
+    <strong>al-Madkhal ilā al-Madhāhib al-Fiqhiyyah</strong> — Fri evening reading (18:15).<br>
+    <strong>Iḥyāʾ ʿUlūm al-Dīn</strong> — Fri 07:31.<br>
+    <strong>al-Itqān fī ʿUlūm al-Qurʾān</strong> — Sat 07:31.<br>
+    <strong>al-ʿAqīdah al-Ṭaḥāwiyyah</strong> — Sat 07:31.<br>
+    <strong>Ṣaḥīḥ Muslim</strong> — every day's own-ḥifẓ block.<br>
+    <strong>Sūrat al-Baqarah ḥifẓ</strong> — every day's own-ḥifẓ block.<br>
+    <strong><em>Is Muhammad a Prophet?</em> (Ameri)</strong> — Sat evening, 75 min.
+  </div>
+
+  <h2 class="section">Cumulative hours this week</h2>
+  <div class="link-card" id="planHoursSummary">—</div>
+
+</div>
+
+<!-- ===================== TRACK & REVIEW VIEW ===================== -->
+<div id="view-track" class="view">
+  <div class="day-tabs" id="trackDayTabs"></div>
+  <div id="trackDayPanels"></div>
+
+  <h2 class="section">📊 Week Review</h2>
+  <div class="week-picker">Viewing week: <select id="weekSelect"></select></div>
+  <div id="overview"></div>
+</div>
+
+<footer>Data source: this file's own embedded routine, kept in sync with your real weekly plan by the daily-schedule-brief task. Your ticks/logs in Track &amp; Review are saved in this browser only (localStorage) — they won't sync to another device.</footer>
+
+<script>
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+const CATEGORIES = {
+  quran:    { label: "Qur'an & Worship",   color: "#0f5b53" },
+  teaching: { label: "Teaching",           color: "#6a4c93" },
+  classes:  { label: "Classes I Join",     color: "#1d6fa5" },
+  review:   { label: "Reading & Review",   color: "#b8860b" },
+  health:   { label: "Gym & Health",       color: "#c1502e" },
+  family:   { label: "Family & Logistics", color: "#7a7a7a" }
+};
+
+// Single source of truth for both views — regenerate this if weekly_routine.json changes.
+// Tuple format: [time, label, category, minutes, fixedAnchor]
+const ROUTINE = {
+  Sunday: { theme: "Teaching, mosque & revision — no deep work", blocks: [
+    ["01:15","Fajr (fixed)","quran",10,true],
+    ["07:31","Revise: Full Shariah Programme — ʿAqīdah module + al-Bayqūniyyah recap","review",10,false],
+    ["08:00–09:30","Own ḥifẓ (Sūrat al-Baqarah) + Bayqūniyyah matn memorisation + today's Ṣaḥīḥ Muslim reading","quran",90,false],
+    ["11:00–13:00","Jāmiʿ al-Tirmidhī mudārasa (ʿĀriḍat al-Aḥwadhī) — your portion, with Sh Farid Dingle","classes",120,false],
+    ["13:00–13:30","Lunch / family","family",30,false],
+    ["13:30","Dhuhr (fixed)","quran",5,true],
+    ["15:45–16:30","Qailoola","family",45,true],
+    ["18:45","Set off for Newbold Madina Mosque","family",10,false],
+    ["19:15–19:45","Asr, then Qurʾān class (Newbold Madina Mosque, Rochdale)","teaching",30,true],
+    ["19:45–20:15","Travel (Newbold Madina → Neeli)","family",30,false],
+    ["20:15–~21:44","Qurʾān class (Neeli) — runs till Maghrib","teaching",89,false],
+    ["~21:44–22:15","Combine Maghrib & ʿIshāʾ at home","family",31,false],
+    ["22:15–22:55","Read: Fiqh of Ḥayḍ + Kitāb al-Buyūʿ (Book of Transactions)","review",40,false],
+    ["22:55–23:10","Free / wind down","family",15,false]
+  ]},
+  Monday: { theme: "Gym, ḥifẓ & structured study", blocks: [
+    ["01:15","Fajr (fixed)","quran",10,true],
+    ["07:31","Revise: Full Shariah Programme — ʿUlūm al-Qurʾān module + Ḥadīth al-Aḥruf al-Sabʿah","review",10,false],
+    ["08:15–08:45","School run","family",30,false],
+    ["11:00–12:30","Own ḥifẓ (Sūrat al-Baqarah) + Bayqūniyyah matn memorisation + today's Ṣaḥīḥ Muslim reading","quran",90,false],
+    ["12:30–13:15","Review this week's Shariah Programme class: ʿAqīdah + Uṣūl al-Fiqh modules","review",45,false],
+    ["13:15–14:15","Stepping Stones prep","teaching",60,false],
+    ["14:40","Dhuhr","quran",5,true],
+    ["14:50–15:30","School pickup","family",40,false],
+    ["15:45–16:30","Qailoola","family",45,true],
+    ["16:30–18:00","Ḥifẓ class (Zoom — teaching your students)","teaching",90,false],
+    ["18:00–18:15","Asr — right after ḥifẓ class, if wudūʾ already made","quran",15,true],
+    ["18:15–18:35","Play with son","family",20,true],
+    ["18:35–19:15","Get ready & travel to mosque (40 min)","family",40,false],
+    ["19:15–19:45","At mosque — free time before badminton","family",30,false],
+    ["19:45–21:15","Badminton (pop out of mosque)","health",90,false],
+    ["~21:15–22:00","Read: Kubrā al-Yaqīniyyāt al-Kawniyyah (al-Būṭī)","review",45,true],
+    ["22:00–22:30","Read: Fiqh of Ḥayḍ + Kitāb al-Buyūʿ (Book of Transactions)","review",30,false]
+  ]},
+  Tuesday: { theme: "Deep prep day — protect khuṭbah prep", blocks: [
+    ["01:15","Fajr (fixed)","quran",10,true],
+    ["07:00–08:15","Gym (moderate)","health",75,false],
+    ["07:31","Revise: Full Shariah Programme — Ḥadīth Sciences module + Tafsīr Dawra notes","review",10,false],
+    ["08:15–09:00","School run","family",45,false],
+    ["09:15–10:45","Own ḥifẓ (Sūrat al-Baqarah) + Bayqūniyyah matn memorisation + today's Ṣaḥīḥ Muslim reading","quran",90,false],
+    ["11:00–13:30","Main khuṭbah prep","review",150,false],
+    ["13:30–14:30","Buffer / admin / Bayqūniyyah content revision from Monday","family",60,false],
+    ["14:40","Dhuhr","quran",5,true],
+    ["14:50–15:30","School pickup","family",40,false],
+    ["15:45–16:30","Qailoola","family",45,true],
+    ["16:30–18:00","Ḥifẓ class (Zoom — teaching your students)","teaching",90,false],
+    ["18:00–18:15","Asr — right after ḥifẓ class, if wudūʾ already made","quran",15,true],
+    ["18:15–19:00","Fatḥ al-ʿAllām gentle prep for Thursday's 2am class","review",45,false],
+    ["19:00–19:45","Read: Tibb course notes","review",45,false],
+    ["20:00–21:00","Stepping Stones class","teaching",60,false]
+  ]},
+  Wednesday: { theme: "Heavy class day — recovery, no deep work", blocks: [
+    ["04:00","Fajr (fixed)","quran",10,true],
+    ["07:31","Revise: Full Shariah Programme — Uṣūl al-Fiqh module (incl. Taysīr) + al-Madkhal (ʿIlal al-Ḥadīth, al-ʿAwnī)","review",10,false],
+    ["08:15–09:00","School run + wife drop-off","family",45,false],
+    ["10:00–14:00","Daytime class (Sh Judaiʿ Shariah Programme, live — all 5 modules)","classes",240,false],
+    ["14:40","Dhuhr","quran",5,true],
+    ["14:50–15:30","School pickup","family",40,false],
+    ["15:45–16:30","Qailoola","family",45,true],
+    ["16:30–18:00","Ḥifẓ class (Zoom — teaching your students)","teaching",90,false],
+    ["18:00–18:15","Asr — right after ḥifẓ class, if wudūʾ already made","quran",15,true],
+    ["flexible","Light ḥifẓ revision + Bayqūniyyah matn top-up + today's Ṣaḥīḥ Muslim reading","quran",30,false],
+    ["18:00–20:00","Teaching slot (from Sept onward)","teaching",120,false],
+    ["evening","Family / DIY","family",60,false]
+  ]},
+  Thursday: { theme: "Flexible bridge day — Fatḥ al-ʿAllām morning", blocks: [
+    ["02:00–04:00","Fatḥ al-ʿAllām class","classes",120,false],
+    ["04:00","Fajr (fixed — right after the 2am–4am class)","quran",10,true],
+    ["07:31","Revise: Full Shariah Programme — QnA module","review",10,false],
+    ["08:15–08:45","School run","family",30,false],
+    ["~90 min","Own ḥifẓ (Sūrat al-Baqarah) + Bayqūniyyah matn memorisation + today's Ṣaḥīḥ Muslim reading","quran",90,false],
+    ["11:00–12:30","Catch up this week's Shariah Programme class: ʿUlūm al-Qurʾān + Ḥadīth Sciences + QnA modules","review",90,false],
+    ["12:30–13:00","Fatḥ al-ʿAllām — thorough note review from this morning's class","review",30,false],
+    ["13:30–14:30","Sunday presentation prep","review",60,false],
+    ["14:40","Dhuhr","quran",5,true],
+    ["14:50–15:30","School pickup","family",40,false],
+    ["15:45–16:30","Qailoola","family",45,true],
+    ["16:30–18:00","Ḥifẓ class (Zoom — teaching your students)","teaching",90,false],
+    ["18:00–18:15","Asr — right after ḥifẓ class, if wudūʾ already made","quran",15,true],
+    ["20:01","Weekly deep-review: Full Shariah Programme — all 5 modules together (ʿAqīdah, ʿUlūm al-Qurʾān, Ḥadīth Sciences, Uṣūl al-Fiqh, QnA), ~40 min","review",40,false]
+  ]},
+  Friday: { theme: "Special worship, Jumuʿah & Qurʾān rhythm", blocks: [
+    ["00:15","Special night prayer (Fajr −1hr)","quran",15,true],
+    ["01:15","Fajr (fixed)","quran",10,true],
+    ["07:00–08:15","Gym (moderate)","health",75,false],
+    ["07:31","Revise: Kitāb al-Buyūʿ (Book of Transactions) + Iḥyāʾ ʿUlūm al-Dīn","review",10,false],
+    ["08:15–09:00","School run","family",45,false],
+    ["09:30–10:30","ʿĀriḍah prep + revision for Sunday's mudārasa portion","review",60,false],
+    ["10:30–11:00","Khuṭbah review","review",30,false],
+    ["13:00–15:00","Jumuʿah (deliver / attend)","quran",120,true],
+    ["after Jumuʿah","Sūrat al-Kahf + old sūrahs + today's Ṣaḥīḥ Muslim reading","quran",30,false],
+    ["15:45–16:30","Qailoola","family",45,true],
+    ["16:30–18:00","Ḥifẓ class (Zoom — teaching your students)","teaching",90,false],
+    ["18:00–18:15","Asr — right after ḥifẓ class, if wudūʾ already made","quran",15,true],
+    ["18:15–19:15","Read: al-Madkhal ilā al-Madhāhib al-Fiqhiyyah (madhhab history)","review",60,false],
+    ["Maghrib–ʿIshāʾ","Bayqūniyyah class (Sh Muhy al-Din / Sh Abdullah)","classes",75,false],
+    ["after class","Mosque duties","teaching",20,false]
+  ]},
+  Saturday: { theme: "Family & flexibility — one fixed anchor", blocks: [
+    ["04:00","Fajr (fixed)","quran",10,true],
+    ["08:00–09:30","Own ḥifẓ (Sūrat al-Baqarah, fixed anchor) + Bayqūniyyah matn memorisation + today's Ṣaḥīḥ Muslim reading","quran",90,true],
+    ["07:31","Revise: al-Itqān fī ʿUlūm al-Qurʾān + al-ʿAqīdah al-Ṭaḥāwiyyah","review",10,false],
+    ["13:30","Dhuhr (fixed)","quran",5,true],
+    ["10:15–15:45","Flexible: family outing / DIY / Sunday prep / Bayqūniyyah homework","family",330,false],
+    ["15:45–16:30","Qailoola","family",45,true],
+    ["evening","Read: Is Muhammad a Prophet? (Ameri), 75 min","review",75,false]
+  ]}
+};
+
+const today = new Date();
+const todayName = DAYS[today.getDay()];
+
+function formatDuration(mins) {
+  if (!mins && mins !== 0) return "";
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+}
+
+/* ---------------- View switch ---------------- */
+document.getElementById("tab-plan").onclick = () => switchView("plan");
+document.getElementById("tab-track").onclick = () => switchView("track");
+function switchView(which) {
+  document.getElementById("tab-plan").classList.toggle("active", which==="plan");
+  document.getElementById("tab-track").classList.toggle("active", which==="track");
+  document.getElementById("view-plan").classList.toggle("active", which==="plan");
+  document.getElementById("view-track").classList.toggle("active", which==="track");
+}
+
+/* ---------------- PLAN view rendering ---------------- */
+function renderPlan() {
+  document.getElementById("planTodayName").textContent = todayName;
+  document.getElementById("planTodayTheme").textContent = ROUTINE[todayName].theme;
+
+  const tabsEl = document.getElementById("planDayTabs");
+  const panelsEl = document.getElementById("planDayPanels");
+  tabsEl.innerHTML = "";
+  panelsEl.innerHTML = "";
+
+  DAYS.forEach(day => {
+    const btn = document.createElement("button");
+    btn.textContent = day.slice(0,3) + (day === todayName ? " ●" : "");
+    btn.className = day === todayName ? "active" : "";
+    btn.onclick = () => showPlanDay(day);
+    btn.dataset.day = day;
+    tabsEl.appendChild(btn);
+
+    const panel = document.createElement("div");
+    panel.className = "day-panel" + (day === todayName ? " active" : "");
+    panel.id = "plan-panel-" + day;
+
+    const themeLine = document.createElement("div");
+    themeLine.className = "theme-line";
+    themeLine.textContent = ROUTINE[day].theme;
+    panel.appendChild(themeLine);
+
+    const table = document.createElement("table");
+    ROUTINE[day].blocks.forEach(([time,label,cat,mins,anchor]) => {
+      const c = CATEGORIES[cat] || CATEGORIES.review;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td class="time-col">${time}${anchor ? ' ★' : ''}</td>
+        <td><span class="cat-pill" style="background:${c.color}">${c.label.split(' ')[0]}</span>${label} <span class="dur-tag">(${formatDuration(mins)})</span></td>`;
+      table.appendChild(tr);
+    });
+    panel.appendChild(table);
+    panelsEl.appendChild(panel);
+  });
+
+  renderHoursSummary();
+}
+
+function showPlanDay(day) {
+  document.querySelectorAll("#planDayTabs button").forEach(b => b.classList.toggle("active", b.dataset.day === day));
+  document.querySelectorAll("#planDayPanels .day-panel").forEach(p => p.classList.toggle("active", p.id === "plan-panel-" + day));
+}
+
+function renderHoursSummary() {
+  let classesMins = 0, reviewMins = 0;
+  DAYS.forEach(day => ROUTINE[day].blocks.forEach(([,,cat,mins]) => {
+    if (cat === "classes") classesMins += mins;
+    if (cat === "review") reviewMins += mins;
+  }));
+  const ch = (classesMins/60).toFixed(1);
+  const rh = (reviewMins/60).toFixed(1);
+  document.getElementById("planHoursSummary").innerHTML = `
+    <span class="cat-pill" style="background:#1d6fa5">Classes I Join</span> ~${ch} h/week — Tirmidhī mudārasa, Shariah Programme live class, Fatḥ al-ʿAllām class.<br><br>
+    <span class="cat-pill" style="background:#b8860b">Reading &amp; Review</span> ~${rh} h/week — every 07:31 revision card, the weekly deep-review, khuṭbah/ʿĀriḍah/Fatḥ al-ʿAllām prep &amp; review, and every named reading.<br><br>
+    <em>Own ḥifẓ, Bayqūniyyah memorisation, and Ṣaḥīḥ Muslim reading are counted under Qurʾān &amp; Worship, not here — see Track &amp; Review's hours-by-category breakdown for the full picture.</em>`;
+}
+
+/* ---------------- TRACK & REVIEW view (localStorage) ---------------- */
+function isoWeekKey(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - dayNum + 3);
+  const firstThursday = new Date(Date.UTC(date.getUTCFullYear(), 0, 4));
+  const week = 1 + Math.round(((date - firstThursday) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
+  return `${date.getUTCFullYear()}-W${String(week).padStart(2,'0')}`;
+}
+
+const currentWeekKey = isoWeekKey(today);
+const STORAGE_PREFIX = "yeamin-tracker-";
+
+function loadWeek(weekKey) {
+  try { return JSON.parse(localStorage.getItem(STORAGE_PREFIX + weekKey)) || {}; }
+  catch(e) { return {}; }
+}
+function saveWeek(weekKey, data) {
+  localStorage.setItem(STORAGE_PREFIX + weekKey, JSON.stringify(data));
+}
+
+let weekData = loadWeek(currentWeekKey);
+
+function blockId(day, idx) { return day + "-" + idx; }
+function getEntry(id) {
+  return weekData[id] || { done:false, swapped:false, swapNote:"", qty:"", unit:"", note:"" };
+}
+function setEntry(id, patch) {
+  weekData[id] = Object.assign(getEntry(id), patch);
+  saveWeek(currentWeekKey, weekData);
+}
+
+function renderTrackDays() {
+  const tabsEl = document.getElementById("trackDayTabs");
+  const panelsEl = document.getElementById("trackDayPanels");
+  tabsEl.innerHTML = "";
+  panelsEl.innerHTML = "";
+  DAYS.forEach(day => {
+    const btn = document.createElement("button");
+    btn.textContent = day.slice(0,3) + (day === todayName ? " ●" : "");
+    btn.className = day === todayName ? "active" : "";
+    btn.onclick = () => showTrackDay(day);
+    btn.dataset.day = day;
+    tabsEl.appendChild(btn);
+
+    const panel = document.createElement("div");
+    panel.className = "day-panel" + (day === todayName ? " active" : "");
+    panel.id = "track-panel-" + day;
+    const themeLine = document.createElement("div");
+    themeLine.className = "theme-line";
+    themeLine.textContent = ROUTINE[day].theme;
+    panel.appendChild(themeLine);
+
+    ROUTINE[day].blocks.forEach((b, idx) => {
+      panel.appendChild(renderTrackRow(day, idx, b));
+    });
+    panelsEl.appendChild(panel);
+  });
+}
+
+function showTrackDay(day) {
+  document.querySelectorAll("#trackDayTabs button").forEach(b => b.classList.toggle("active", b.dataset.day === day));
+  document.querySelectorAll("#trackDayPanels .day-panel").forEach(p => p.classList.toggle("active", p.id === "track-panel-" + day));
+}
+
+function renderTrackRow(day, idx, block) {
+  const [time, label, cat, mins] = block;
+  const id = blockId(day, idx);
+  const entry = getEntry(id);
+  const cat_ = CATEGORIES[cat] || CATEGORIES.review;
+
+  const row = document.createElement("div");
+  row.className = "row" + (entry.done ? " done" : "") + (entry.swapped ? " swapped" : "");
+
+  const cb = document.createElement("input");
+  cb.type = "checkbox";
+  cb.checked = entry.done;
+  cb.onchange = () => { setEntry(id, {done: cb.checked}); refreshTrackRow(day, idx, block); renderOverview(); };
+  row.appendChild(cb);
+
+  const timeEl = document.createElement("div");
+  timeEl.className = "time";
+  timeEl.textContent = time;
+  row.appendChild(timeEl);
+
+  const main = document.createElement("div");
+  main.className = "main";
+
+  const labelEl = document.createElement("div");
+  labelEl.className = "label" + (entry.done && !entry.swapped ? " strike" : "");
+  labelEl.innerHTML = `<span class="cat-pill" style="background:${cat_.color}">${cat_.label}</span>${label} <span class="dur-tag">(${formatDuration(mins)})</span>`;
+  main.appendChild(labelEl);
+
+  if (entry.swapped && entry.swapNote) {
+    const sw = document.createElement("div");
+    sw.className = "saved-note";
+    sw.textContent = "↷ Instead: " + entry.swapNote;
+    main.appendChild(sw);
+  }
+  if (entry.qty) {
+    const lg = document.createElement("div");
+    lg.className = "saved-note";
+    lg.textContent = `📖 Logged: ${entry.qty} ${entry.unit || ""}${entry.note ? " — " + entry.note : ""}`;
+    main.appendChild(lg);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "actions";
+
+  const swapBtn = document.createElement("button");
+  swapBtn.textContent = "↷ swap";
+  swapBtn.className = entry.swapped ? "on" : "";
+  swapBtn.onclick = () => toggleDetailBox(day, idx, "swap");
+  actions.appendChild(swapBtn);
+
+  const logBtn = document.createElement("button");
+  logBtn.textContent = "+ log";
+  logBtn.onclick = () => toggleDetailBox(day, idx, "log");
+  actions.appendChild(logBtn);
+
+  main.appendChild(actions);
+
+  const swapBox = document.createElement("div");
+  swapBox.className = "detail-box";
+  swapBox.id = `swapbox-${id}`;
+  swapBox.innerHTML = `<textarea placeholder="What did you do instead?">${entry.swapNote || ""}</textarea><br><button class="save-swap">Save swap</button>`;
+  swapBox.querySelector(".save-swap").onclick = () => {
+    const note = swapBox.querySelector("textarea").value;
+    setEntry(id, {swapped: true, swapNote: note, done: false});
+    refreshTrackRow(day, idx, block);
+    renderOverview();
+  };
+  main.appendChild(swapBox);
+
+  const logBox = document.createElement("div");
+  logBox.className = "detail-box";
+  logBox.id = `logbox-${id}`;
+  logBox.innerHTML = `
+    <input type="text" class="qty" placeholder="Amount" value="${entry.qty || ""}">
+    <input type="text" class="unit" placeholder="Unit (pages, ahadith, mins)" value="${entry.unit || ""}"><br>
+    <textarea placeholder="Note (optional)">${entry.note || ""}</textarea><br>
+    <button class="save-log">Save log</button>`;
+  logBox.querySelector(".save-log").onclick = () => {
+    const qty = logBox.querySelector(".qty").value;
+    const unit = logBox.querySelector(".unit").value;
+    const note = logBox.querySelector("textarea").value;
+    setEntry(id, {qty, unit, note});
+    refreshTrackRow(day, idx, block);
+    renderOverview();
+  };
+  main.appendChild(logBox);
+
+  row.appendChild(main);
+  return row;
+}
+
+function toggleDetailBox(day, idx, kind) {
+  const id = blockId(day, idx);
+  const box = document.getElementById(`${kind}box-${id}`);
+  box.classList.toggle("show");
+}
+
+function refreshTrackRow(day, idx, block) {
+  const panel = document.getElementById("track-panel-" + day);
+  const rows = panel.querySelectorAll(".row");
+  const newRow = renderTrackRow(day, idx, block);
+  rows[idx].replaceWith(newRow);
+}
+
+function parseNum(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+function computeStats(data) {
+  let completed = 0, total = 0, minsDone = 0, minsSwapped = 0;
+  const catMins = {};
+  const outputs = {};
+  const swaps = [];
+  DAYS.forEach(day => {
+    ROUTINE[day].blocks.forEach((b, idx) => {
+      const [time, label, cat, mins] = b;
+      total++;
+      const id = blockId(day, idx);
+      const e = data[id];
+      if (!e) return;
+      if (e.done && !e.swapped) {
+        completed++;
+        minsDone += mins;
+        catMins[cat] = (catMins[cat] || 0) + mins;
+      }
+      if (e.swapped) {
+        minsSwapped += mins;
+        if (e.swapNote) swaps.push({day, label, note: e.swapNote});
+      }
+      if (e.qty) {
+        const unit = (e.unit || "units").trim().toLowerCase() || "units";
+        outputs[unit] = (outputs[unit] || 0) + parseNum(e.qty);
+      }
+    });
+  });
+  return {completed, total, minsDone, minsSwapped, catMins, outputs, swaps};
+}
+
+function populateWeekSelect() {
+  const sel = document.getElementById("weekSelect");
+  const keys = Object.keys(localStorage)
+    .filter(k => k.startsWith(STORAGE_PREFIX))
+    .map(k => k.slice(STORAGE_PREFIX.length))
+    .sort().reverse();
+  if (!keys.includes(currentWeekKey)) keys.unshift(currentWeekKey);
+  sel.innerHTML = keys.map(k => `<option value="${k}" ${k===currentWeekKey?"selected":""}>${k}${k===currentWeekKey?" (this week)":""}</option>`).join("");
+  sel.onchange = () => renderOverview(sel.value);
+}
+
+function renderOverview(weekKey) {
+  weekKey = weekKey || currentWeekKey;
+  const data = weekKey === currentWeekKey ? weekData : loadWeek(weekKey);
+  const s = computeStats(data);
+  const hoursDone = (s.minsDone/60).toFixed(1);
+  const hoursSwapped = (s.minsSwapped/60).toFixed(1);
+  const classesHours = ((s.catMins.classes || 0)/60).toFixed(1);
+  const reviewHours = ((s.catMins.review || 0)/60).toFixed(1);
+
+  let html = `<div class="stat-row">
+    <div class="stat-card"><div class="num" style="color:#1d6fa5">${classesHours}h</div><div class="lbl">Classes I Joined — ticked off</div></div>
+    <div class="stat-card"><div class="num" style="color:#b8860b">${reviewHours}h</div><div class="lbl">Reading &amp; Review — ticked off</div></div>
+  </div>`;
+
+  html += `<h3 style="font-size:13px;color:#0f5b53;">Hours by category</h3>`;
+  const maxMins = Math.max(1, ...Object.values(s.catMins));
+  Object.keys(CATEGORIES).forEach(cat => {
+    const mins = s.catMins[cat] || 0;
+    const pct = Math.round((mins / maxMins) * 100);
+    html += `<div class="cat-bar-row">
+      <div class="name">${CATEGORIES[cat].label}</div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${pct}%;background:${CATEGORIES[cat].color}"></div></div>
+      <div class="mins">${(mins/60).toFixed(1)}h</div>
+    </div>`;
+  });
+
+  html += `<h3 style="font-size:13px;color:#0f5b53;margin-top:16px;">Cumulative output this week</h3>`;
+  const outputKeys = Object.keys(s.outputs);
+  if (outputKeys.length === 0) {
+    html += `<p style="font-size:12.5px;color:#9aa39f;">Nothing logged yet — use "+ log" on any task in Track &amp; Review to record pages, aḥādīth, or hours.</p>`;
+  } else {
+    html += `<ul class="output-list">` + outputKeys.map(u => `<li><strong>${s.outputs[u]}</strong> ${u}</li>`).join("") + `</ul>`;
+  }
+
+  html += `<h3 style="font-size:13px;color:#0f5b53;margin-top:16px;">Swap notes</h3>`;
+  if (s.swaps.length === 0) {
+    html += `<p style="font-size:12.5px;color:#9aa39f;">No swaps logged this week.</p>`;
+  } else {
+    html += `<ul class="swap-list">` + s.swaps.map(sw => `<li><strong>${sw.day}</strong> — ${sw.label}: ${sw.note}</li>`).join("") + `</ul>`;
+  }
+
+  document.getElementById("overview").innerHTML = html;
+}
+
+renderPlan();
+renderTrackDays();
+populateWeekSelect();
+renderOverview();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+
+</body>
+</html>
